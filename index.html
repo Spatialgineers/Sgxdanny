@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SGX Origins: Scrollytelling PoC</title>
-    <!-- Google Fonts: Orbitron & sans-serif backup para Horta/Data 70 -->
+    <title>SGX Origins: The Comic Archive</title>
+    
     <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
-    <!-- Anime.js via CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
     
     <style>
@@ -15,6 +14,7 @@
             --sgx-blue: #32527B;
             --sgx-yellow: #FDCC0D;
             --sgx-neon: #00FFFF;
+            --sgx-orange: #B87333;
             --sgx-grey: #888888;
         }
 
@@ -23,181 +23,370 @@
             padding: 0;
             background-color: var(--sgx-dark);
             color: white;
-            font-family: sans-serif; /* Fallback para Horta */
+            font-family: sans-serif;
             overflow-x: hidden;
-            scroll-behavior: smooth;
+            /* Ocultamos el scrollbar para mantener la estética limpia del HUD */
+            scrollbar-width: none; 
+            -ms-overflow-style: none;
         }
+        body::-webkit-scrollbar { display: none; }
 
-        /* Tipografía Fluida y Estilos Base */
-        h1, h2, .sgx-title {
+        /* Typography */
+        h1, h2, h3, .sgx-title {
             font-family: 'Orbitron', sans-serif;
-            color: var(--sgx-yellow);
             text-transform: uppercase;
+            margin: 0 0 15px 0;
+            text-shadow: 0px 0px 10px rgba(0, 255, 255, 0.3);
         }
+        .sgx-title { color: var(--sgx-yellow); font-size: clamp(1.5rem, 4vw, 3rem); }
+        .sgx-text { font-size: clamp(0.9rem, 1.8vw, 1.2rem); line-height: 1.6; color: #E0E0E0; }
 
-        .sgx-title { font-size: clamp(1.5rem, 4vw, 3rem); }
-        .sgx-text { font-size: clamp(0.9rem, 2vw, 1.2rem); line-height: 1.6; }
-
-        /* Contenedor de Scrollytelling */
-        #scroll-container {
-            position: relative;
+        /* Proxy de Scroll: Crea el espacio para hacer scroll verticalmente */
+        #scroll-proxy {
+            height: 500vh; /* 100vh por cada panel/página */
             width: 100%;
         }
 
-        /* Drone Fixed Element */
-        #drone-container {
+        /* Contenedor Principal Fijo (El visualizador 3D) */
+        #comic-viewport {
             position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
+            top: 0;
+            left: 0;
             width: 100vw;
             height: 100vh;
-            pointer-events: none;
-            z-index: 0;
+            perspective: 1500px; /* Profundidad 3D para el "Page Turn" */
+            transform-style: preserve-3d;
+            background: radial-gradient(circle at center, #2a2a2a 0%, #050505 100%);
             display: flex;
             justify-content: center;
             align-items: center;
+            overflow: hidden;
         }
 
-        #drone-img {
-            width: clamp(150px, 20vw, 300px);
-            /* El movimiento será controlado por Anime.js */
-        }
-
-        /* Secciones Narrativas (Paneles) */
-        .story-section {
-            position: relative;
-            min-height: 100vh;
+        .comic-page {
+            position: absolute;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            transform-origin: left center; /* Las páginas giran desde el borde izquierdo */
+            backface-visibility: hidden; /* Oculta la parte de atrás de la página al girar */
             display: flex;
+            justify-content: center;
             align-items: center;
-            padding: 5%;
-            z-index: 10;
+            padding: clamp(10px, 5vw, 40px);
+            box-sizing: border-box;
         }
 
-        .align-left { justify-content: flex-start; }
-        .align-right { justify-content: flex-end; }
-        .align-center { justify-content: center; text-align: center; }
+        /* El marco del cómic (Panel interior) */
+        .comic-frame {
+            position: relative;
+            width: 100%;
+            max-width: 1400px;
+            height: 100%;
+            max-height: 800px;
+            background-color: var(--sgx-dark);
+            border: 4px solid var(--sgx-blue);
+            box-shadow: 20px 20px 0px rgba(0,0,0,0.5), inset 0 0 50px rgba(50, 82, 123, 0.2);
+            /* Corte dinámico estilo cómic/ingeniería */
+            clip-path: polygon(30px 0, 100% 0, 100% calc(100% - 30px), calc(100% - 30px) 100%, 0 100%, 0 30px);
+            display: grid;
+            grid-template-columns: 1fr;
+            overflow: hidden;
+        }
 
-        /* Glassmorphism & 45-Degree Cuts */
-        .sgx-panel {
-            background: rgba(26, 26, 26, 0.7);
+        @media (min-width: 768px) {
+            .comic-frame {
+                grid-template-columns: 1fr 1fr; /* Dividir en dos columnas en desktop */
+            }
+        }
+
+        /* Contenedor de la Imagen del Usuario */
+        .comic-image-container {
+            position: relative;
+            width: 100%;
+            height: 50vh; /* Para mobile */
+            overflow: hidden;
+            border-bottom: 4px solid var(--sgx-blue);
+        }
+        @media (min-width: 768px) {
+            .comic-image-container {
+                height: 100%;
+                border-bottom: none;
+                border-right: 4px solid var(--sgx-blue);
+            }
+        }
+
+        .comic-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Filtro táctico por defecto para integrar cualquier imagen al look SGX */
+            filter: contrast(1.1) brightness(0.9);
+            transition: all 0.5s ease;
+        }
+        .comic-img:hover { filter: contrast(1.2) brightness(1.1); transform: scale(1.05); }
+
+        /* Contenedor de Texto (Glassmorphism SGX) */
+        .comic-text-container {
+            padding: clamp(20px, 4vw, 50px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(26,26,26,0.9) 0%, rgba(5,5,5,0.95) 100%);
+            position: relative;
+        }
+
+        /* Detalle cibernético estilo cómic (Dots) */
+        .comic-text-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: radial-gradient(var(--sgx-grey) 1px, transparent 1px);
+            background-size: 20px 20px;
+            opacity: 0.05;
+            pointer-events: none;
+        }
+
+        /* El panel de Glassmorphism oficial */
+        .sgx-glass-panel {
+            background: rgba(26, 26, 26, 0.6);
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(50, 82, 123, 0.5);
+            border: 1px solid rgba(253, 204, 13, 0.4);
             clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
-            padding: clamp(20px, 3vw, 40px);
-            max-width: 600px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            padding: 25px;
+            position: relative;
+            z-index: 2;
         }
 
-        .accent-neon { color: var(--sgx-neon); }
-        .accent-blue { color: var(--sgx-blue); font-weight: bold; }
+        .accent-neon { color: var(--sgx-neon); text-shadow: 0 0 8px var(--sgx-neon); }
+        .accent-yellow { color: var(--sgx-yellow); font-weight: bold; }
+
+        /* Drone Fixed Element */
+        #drone-layer {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); /* Start at center */
+            width: clamp(100px, 15vw, 250px);
+            pointer-events: none;
+            z-index: 100; /* Siempre encima del cómic */
+            filter: drop-shadow(0px 10px 15px rgba(0,0,0,0.8));
+        }
+
+        .hud-overlay {
+            position: fixed;
+            top: 20px; left: 20px;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--sgx-blue);
+            font-size: 12px;
+            z-index: 999;
+            pointer-events: none;
+            text-shadow: 0 0 5px rgba(50,82,123,0.8);
+        }
     </style>
 </head>
 <body>
 
-    <!-- DRONE LAYER (Animado por Scroll) -->
-    <div id="drone-container">
-        <img id="drone-img" src="TU_IMAGEN_DEL_DRONE.png" alt="SGX Tactical Drone">
+    <!-- HUD Elements -->
+    <div class="hud-overlay">
+        SYS.REQ: SCROLL INITIATED<br>
+        PROTOCOL: ZERO-FRICTION 2e<br>
+        <span class="accent-neon" id="scroll-progress">PROG: 0%</span>
     </div>
 
-    <!-- NARRATIVE LAYER -->
-    <div id="scroll-container">
+    <!-- Proxy para forzar el scroll vertical -->
+    <div id="scroll-proxy"></div>
+
+    <div id="comic-viewport">
         
-        <!-- SECTION 1: The Spatial Shift -->
-        <div class="story-section align-center">
-            <div class="sgx-panel">
-                <h1 class="sgx-title">The Spatial Shift</h1>
-                <p class="sgx-text">El mundo cambió para siempre el día en que el código digital se desbordó hacia el plano físico. Las destrezas técnicas se manifestaron como superpoderes. La creatividad se convirtió en una fuerza física tangible.</p>
+        <!-- PAGE 5 (Última capa - Abajo) -->
+        <div class="comic-page" id="page-5" style="z-index: 1;">
+            <div class="comic-frame" style="border-color: var(--sgx-yellow);">
+                <div class="comic-image-container">
+                    <!-- REEMPLAZA ESTE URL -->
+                    <img class="comic-img" src="https://placehold.co/800x800/1A1A1A/FDCC0D?text=TU_IMAGEN_5.png" alt="Synthesize">
+                </div>
+                <div class="comic-text-container">
+                    <div class="sgx-glass-panel">
+                        <h2 class="sgx-title">Synthesize</h2>
+                        <h3 class="accent-yellow">La Habilidad Definitiva</h3>
+                        <p class="sgx-text">Para derrotar a <em>The Status Quo</em>, los fundadores tuvieron que fusionar sus frecuencias creativas al máximo. Entrelazando los engranajes azules y los relámpagos amarillos, materializaron un ecosistema que poseía la estrategia, el ritmo, la fidelidad y la narrativa en un solo constructo.<br><br>No destruyeron el sistema; lo reescribieron, desbloqueando el poder de <span class="accent-neon">Synthesize</span> y demostrando que no hay realidad que no se pueda construir.</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- SECTION 2: The Founders -->
-        <div class="story-section align-left">
-            <div class="sgx-panel">
-                <h2 class="sgx-title">Los Fundadores</h2>
-                <p class="sgx-text">En Mayagüez, nacieron los <span class="accent-neon">Spatialgineers</span>. 
-                <br><br>
-                Danelson, <span class="accent-blue">The Highgineer</span> (Designer-Materializer), conceptualiza hologramas usando sus "Gears" azules. Ricardo, <span class="accent-neon">Lightning Fingers</span> (Transmuter-Energizer), sobrecarga el entorno con "Bolts" de pura estática amarilla.</p>
+        <!-- PAGE 4 -->
+        <div class="comic-page" id="page-4" style="z-index: 2;">
+            <div class="comic-frame">
+                <div class="comic-image-container">
+                    <!-- REEMPLAZA ESTE URL -->
+                    <img class="comic-img" src="https://placehold.co/800x800/1A1A1A/32527B?text=TU_IMAGEN_4.png" alt="Story">
+                </div>
+                <div class="comic-text-container">
+                    <div class="sgx-glass-panel">
+                        <h2 class="sgx-title">Story</h2>
+                        <h3 class="accent-yellow">El Algoritmo de la Memoria</h3>
+                        <p class="sgx-text"><em>The Amnesiac</em>, un *Optimizer-Decimator*, consideraba el arte y la memoria como datos ineficientes. Borraba los ataques físicos como si fueran simples errores de sintaxis. <br><br>Para vencerlo, los Spatialgineers utilizaron "data" inborrable. Diseñaron constructos basados en la herencia Taína y los energizaron con pura narrativa. El algoritmo del villano colapsó al intentar procesar el peso histórico del pilar <span class="accent-neon">Story</span>.</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- SECTION 3: The Spark & Stage -->
-        <div class="story-section align-right">
-            <div class="sgx-panel">
-                <h2 class="sgx-title">Rompiendo la Lógica</h2>
-                <p class="sgx-text">Contra <em>The Grid-Locker</em>, construyeron un laberinto impredecible de neón, colapsando su cerebro con la variable de la diversión: el pilar <strong>Spark</strong>. Luego, frente a <em>The Silencer</em>, transmutaron el vacío en un espectáculo audiovisual abrumador, revelando <strong>Stage</strong>.</p>
+        <!-- PAGE 3 -->
+        <div class="comic-page" id="page-3" style="z-index: 3;">
+            <div class="comic-frame">
+                <div class="comic-image-container">
+                    <!-- REEMPLAZA ESTE URL -->
+                    <img class="comic-img" src="https://placehold.co/800x800/1A1A1A/00FFFF?text=TU_IMAGEN_3.png" alt="Systems and Showcase">
+                </div>
+                <div class="comic-text-container">
+                    <div class="sgx-glass-panel">
+                        <h2 class="sgx-title">Systems & Showcase</h2>
+                        <h3 class="accent-yellow">Forjando el Orden</h3>
+                        <p class="sgx-text">Contra <em>The Chaos Swarm</em>, la fuerza bruta falló. Requirieron automatizar redes de escudos de UI, instaurando orden a través de <span class="accent-neon">Systems</span>.<br><br>Más tarde, para anclar a <em>The Illusionist</em>, materializaron un Gemelo Digital inquebrantable; un entorno inmersivo donde nada podía ser falsificado. Habían revelado el poder de <span class="accent-neon">Showcase</span>.</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- SECTION 4: Systems & Showcase -->
-        <div class="story-section align-left">
-            <div class="sgx-panel">
-                <h2 class="sgx-title">Orden y Verdad</h2>
-                <p class="sgx-text">Neutralizaron a <em>The Chaos Swarm</em> automatizando defensas de UI (<strong>Systems</strong>). Más tarde, acorralaron a <em>The Illusionist</em> en un Gemelo Digital fotorrealista e inquebrantable donde nada podía ser falsificado (<strong>Showcase</strong>).</p>
+        <!-- PAGE 2 -->
+        <div class="comic-page" id="page-2" style="z-index: 4;">
+            <div class="comic-frame">
+                <div class="comic-image-container">
+                    <!-- REEMPLAZA ESTE URL -->
+                    <img class="comic-img" src="https://placehold.co/800x800/1A1A1A/B87333?text=TU_IMAGEN_2.png" alt="Spark and Stage">
+                </div>
+                <div class="comic-text-container">
+                    <div class="sgx-glass-panel">
+                        <h2 class="sgx-title">Spark & Stage</h2>
+                        <h3 class="accent-yellow">Rompiendo la Lógica</h3>
+                        <p class="sgx-text">Su primera prueba fue <em>The Grid-Locker</em>. Al transmutar su prisión lógica en un laberinto de neón impredecible, colapsaron su cerebro gamificando la pelea (Pilar <span class="accent-neon">Spark</span>).<br><br>Frente a <em>The Silencer</em>, quien creaba vacíos sensoriales, forjaron una tarima masiva que reaccionaba al impacto, destruyendo el vacío con un espectáculo audiovisual performativo (Pilar <span class="accent-neon">Stage</span>).</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- SECTION 5: Story & Synthesize -->
-        <div class="story-section align-center">
-            <div class="sgx-panel" style="border-color: var(--sgx-yellow);">
-                <h2 class="sgx-title">La Habilidad Definitiva</h2>
-                <p class="sgx-text">Derrotaron a <em>The Amnesiac</em> usando la herencia imborrable del arte boricua (<strong>Story</strong>). Finalmente, enfrentando a <em>The Status Quo</em>, entrelazaron engranajes azules y relámpagos amarillos, fusionando todos los pilares para reescribir la realidad: <strong>Synthesize</strong>.</p>
+        <!-- PAGE 1 (Capa Superior - Arriba) -->
+        <div class="comic-page" id="page-1" style="z-index: 5;">
+            <div class="comic-frame">
+                <div class="comic-image-container">
+                    <!-- REEMPLAZA ESTE URL -->
+                    <img class="comic-img" src="https://placehold.co/800x800/32527B/FDCC0D?text=TU_IMAGEN_1.png" alt="The Spatial Shift">
+                </div>
+                <div class="comic-text-container">
+                    <div class="sgx-glass-panel">
+                        <h2 class="sgx-title">The Spatial Shift</h2>
+                        <h3 class="accent-yellow">El Origen del Gremio</h3>
+                        <p class="sgx-text">El mundo cambió para siempre el día en que el código digital se desbordó al plano físico. Las destrezas de ingeniería se convirtieron en superpoderes tangibles.<br><br>En Mayagüez, dos ingenieros fundaron el <strong>Spatialgineers Guild</strong>. Danelson, <em>The Highgineer</em> (Designer-Materializer), y Ricardo, <em>Lightning Fingers</em> (Transmuter-Energizer). Su misión: proteger la realidad bajo el lema <em>"Ingeniando Imaginación, Construyendo Realidades"</em>.</p>
+                    </div>
+                </div>
             </div>
         </div>
+        
     </div>
+
+    <!-- REEMPLAZA EL SRC CON TU IMAGEN DEL DRONE -->
+    <img id="drone-layer" src="https://placehold.co/250x250/transparent/00FFFF?text=TU_DRONE.png" alt="SGX Drone">
 
     <script>
-        // SGX Standard Mesh Interpolation (Adaptado para DOM)
-        // Creamos un Timeline de Anime.js pausado (autoplay: false)
-        const droneTimeline = anime.timeline({
-            autoplay: false,
-            duration: 1000,
-            easing: 'linear' // Lineal para que el scroll se sienta 1:1
-        });
+        document.addEventListener("DOMContentLoaded", () => {
+            // Referencias del DOM
+            const hudProgress = document.getElementById('scroll-progress');
+            const totalScrollHeight = document.documentElement.scrollHeight - window.innerHeight;
 
-        // Keyframes del drone a lo largo del scroll
-        droneTimeline
-            .add({
-                targets: '#drone-img',
-                translateY: [0, -150],
-                rotateZ: [0, 15],
-                scale: [1, 1.2],
-                duration: 250
-            })
-            .add({
-                targets: '#drone-img',
-                translateX: [0, 200],
-                rotateZ: [15, -10],
-                duration: 250
-            })
-            .add({
-                targets: '#drone-img',
-                translateX: [200, -200],
-                translateY: [-150, 100],
-                rotateZ: [-10, 25],
-                scale: [1.2, 0.8],
-                duration: 250
-            })
-            .add({
-                targets: '#drone-img',
-                translateX: [-200, 0],
-                translateY: [100, 0],
-                rotateZ: [25, 0],
-                scale: [0.8, 1.5],
-                duration: 250
+            // Motor de Animación SGX: Timeline Maestro
+            // Easing 'linear' es mandatorio para que el scroll manual se sienta sincronizado 1:1.
+            const tl = anime.timeline({
+                autoplay: false,
+                duration: 1000, 
+                easing: 'linear'
             });
 
-        // Lógica de Scrollytelling: Sincronizar el scroll con el timeline de Anime.js
-        window.addEventListener('scroll', () => {
-            const scrollTop = window.scrollY || document.documentElement.scrollTop;
-            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            // --- ANIMACIÓN DE PÁGINAS (Comic Page Turning 3D) ---
+            // Dividimos la duración total (1000) entre 4 transiciones (para 5 páginas).
+            // Cada página tiene 250ms de "foco" en el timeline para voltearse y revelar la de abajo.
             
-            // Calculamos el porcentaje de scroll (0 a 1)
-            const scrollPercent = scrollTop / maxScroll;
+            // Página 1 se voltea hacia la izquierda (-180 grados)
+            tl.add({
+                targets: '#page-1',
+                rotateY: [0, -150], // Gira como la portada de un libro
+                opacity: [1, 0],    // Se desvanece al final del giro
+                duration: 250
+            }, 0); // Empieza en ms 0
+
+            // Página 2
+            tl.add({
+                targets: '#page-2',
+                rotateY: [0, -150],
+                opacity: [1, 0],
+                duration: 250
+            }, 250); // Empieza cuando termina la pág 1
+
+            // Página 3
+            tl.add({
+                targets: '#page-3',
+                rotateY: [0, -150],
+                opacity: [1, 0],
+                duration: 250
+            }, 500);
+
+            // Página 4
+            tl.add({
+                targets: '#page-4',
+                rotateY: [0, -150],
+                opacity: [1, 0],
+                duration: 250
+            }, 750);
             
-            // Control de frames absoluto mediante .seek()
-            droneTimeline.seek(droneTimeline.duration * scrollPercent);
+            // La Página 5 se queda fija al fondo, no necesita animación de salida.
+
+            // --- ANIMACIÓN DEL DRONE (The Spark Motion) ---
+            // El drone tiene su propia línea narrativa de movimiento a través del eje X, Y, Z (Scale), y Rotación.
+            tl.add({
+                targets: '#drone-layer',
+                // T=0 a T=250: Baja y se va a la izquierda
+                translateX: [
+                    { value: '-40vw', duration: 250 }, 
+                    { value: '30vw', duration: 250 }, 
+                    { value: '0vw', duration: 250 },
+                    { value: '45vw', duration: 250 }
+                ],
+                translateY: [
+                    { value: '30vh', duration: 250 },
+                    { value: '-40vh', duration: 250 },
+                    { value: '20vh', duration: 250 },
+                    { value: '-10vh', duration: 250 }
+                ],
+                rotateZ: [
+                    { value: -25, duration: 250 },
+                    { value: 45, duration: 250 },
+                    { value: -10, duration: 250 },
+                    { value: 15, duration: 250 }
+                ],
+                scale: [
+                    { value: 1.5, duration: 250 }, // Se acerca a cámara
+                    { value: 0.6, duration: 250 }, // Se aleja (fondo)
+                    { value: 1.2, duration: 250 },
+                    { value: 0.8, duration: 250 }
+                ]
+            }, 0); // Empieza en ms 0 junto con las páginas
+
+            // --- SINCRONIZACIÓN ZERO-FRICTION (Scrubbing) ---
+            window.addEventListener('scroll', () => {
+                const scrollTop = window.scrollY || document.documentElement.scrollTop;
+                
+                // Calculamos el porcentaje de scroll [0.0 a 1.0]
+                const scrollPercent = scrollTop / totalScrollHeight;
+                
+                // Actualizamos HUD
+                hudProgress.innerText = `PROG: ${Math.round(scrollPercent * 100)}%`;
+
+                // Método .seek() del SGX Anime.js Pipeline (Control absoluto de fotogramas)
+                tl.seek(tl.duration * scrollPercent);
+            });
         });
     </script>
 </body>
