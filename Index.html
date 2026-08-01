@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGX Origins: Scrollytelling PoC</title>
+    <!-- Google Fonts: Orbitron & sans-serif backup para Horta/Data 70 -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Anime.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <style>
+        :root {
+            --sgx-dark: #1A1A1A;
+            --sgx-blue: #32527B;
+            --sgx-yellow: #FDCC0D;
+            --sgx-neon: #00FFFF;
+            --sgx-grey: #888888;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            background-color: var(--sgx-dark);
+            color: white;
+            font-family: sans-serif; /* Fallback para Horta */
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Tipografía Fluida y Estilos Base */
+        h1, h2, .sgx-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--sgx-yellow);
+            text-transform: uppercase;
+        }
+
+        .sgx-title { font-size: clamp(1.5rem, 4vw, 3rem); }
+        .sgx-text { font-size: clamp(0.9rem, 2vw, 1.2rem); line-height: 1.6; }
+
+        /* Contenedor de Scrollytelling */
+        #scroll-container {
+            position: relative;
+            width: 100%;
+        }
+
+        /* Drone Fixed Element */
+        #drone-container {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #drone-img {
+            width: clamp(150px, 20vw, 300px);
+            /* El movimiento será controlado por Anime.js */
+        }
+
+        /* Secciones Narrativas (Paneles) */
+        .story-section {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 5%;
+            z-index: 10;
+        }
+
+        .align-left { justify-content: flex-start; }
+        .align-right { justify-content: flex-end; }
+        .align-center { justify-content: center; text-align: center; }
+
+        /* Glassmorphism & 45-Degree Cuts */
+        .sgx-panel {
+            background: rgba(26, 26, 26, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(50, 82, 123, 0.5);
+            clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+            padding: clamp(20px, 3vw, 40px);
+            max-width: 600px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .accent-neon { color: var(--sgx-neon); }
+        .accent-blue { color: var(--sgx-blue); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <!-- DRONE LAYER (Animado por Scroll) -->
+    <div id="drone-container">
+        <img id="drone-img" src="TU_IMAGEN_DEL_DRONE.png" alt="SGX Tactical Drone">
+    </div>
+
+    <!-- NARRATIVE LAYER -->
+    <div id="scroll-container">
+        
+        <!-- SECTION 1: The Spatial Shift -->
+        <div class="story-section align-center">
+            <div class="sgx-panel">
+                <h1 class="sgx-title">The Spatial Shift</h1>
+                <p class="sgx-text">El mundo cambió para siempre el día en que el código digital se desbordó hacia el plano físico. Las destrezas técnicas se manifestaron como superpoderes. La creatividad se convirtió en una fuerza física tangible.</p>
+            </div>
+        </div>
+
+        <!-- SECTION 2: The Founders -->
+        <div class="story-section align-left">
+            <div class="sgx-panel">
+                <h2 class="sgx-title">Los Fundadores</h2>
+                <p class="sgx-text">En Mayagüez, nacieron los <span class="accent-neon">Spatialgineers</span>. 
+                <br><br>
+                Danelson, <span class="accent-blue">The Highgineer</span> (Designer-Materializer), conceptualiza hologramas usando sus "Gears" azules. Ricardo, <span class="accent-neon">Lightning Fingers</span> (Transmuter-Energizer), sobrecarga el entorno con "Bolts" de pura estática amarilla.</p>
+            </div>
+        </div>
+
+        <!-- SECTION 3: The Spark & Stage -->
+        <div class="story-section align-right">
+            <div class="sgx-panel">
+                <h2 class="sgx-title">Rompiendo la Lógica</h2>
+                <p class="sgx-text">Contra <em>The Grid-Locker</em>, construyeron un laberinto impredecible de neón, colapsando su cerebro con la variable de la diversión: el pilar <strong>Spark</strong>. Luego, frente a <em>The Silencer</em>, transmutaron el vacío en un espectáculo audiovisual abrumador, revelando <strong>Stage</strong>.</p>
+            </div>
+        </div>
+
+        <!-- SECTION 4: Systems & Showcase -->
+        <div class="story-section align-left">
+            <div class="sgx-panel">
+                <h2 class="sgx-title">Orden y Verdad</h2>
+                <p class="sgx-text">Neutralizaron a <em>The Chaos Swarm</em> automatizando defensas de UI (<strong>Systems</strong>). Más tarde, acorralaron a <em>The Illusionist</em> en un Gemelo Digital fotorrealista e inquebrantable donde nada podía ser falsificado (<strong>Showcase</strong>).</p>
+            </div>
+        </div>
+
+        <!-- SECTION 5: Story & Synthesize -->
+        <div class="story-section align-center">
+            <div class="sgx-panel" style="border-color: var(--sgx-yellow);">
+                <h2 class="sgx-title">La Habilidad Definitiva</h2>
+                <p class="sgx-text">Derrotaron a <em>The Amnesiac</em> usando la herencia imborrable del arte boricua (<strong>Story</strong>). Finalmente, enfrentando a <em>The Status Quo</em>, entrelazaron engranajes azules y relámpagos amarillos, fusionando todos los pilares para reescribir la realidad: <strong>Synthesize</strong>.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // SGX Standard Mesh Interpolation (Adaptado para DOM)
+        // Creamos un Timeline de Anime.js pausado (autoplay: false)
+        const droneTimeline = anime.timeline({
+            autoplay: false,
+            duration: 1000,
+            easing: 'linear' // Lineal para que el scroll se sienta 1:1
+        });
+
+        // Keyframes del drone a lo largo del scroll
+        droneTimeline
+            .add({
+                targets: '#drone-img',
+                translateY: [0, -150],
+                rotateZ: [0, 15],
+                scale: [1, 1.2],
+                duration: 250
+            })
+            .add({
+                targets: '#drone-img',
+                translateX: [0, 200],
+                rotateZ: [15, -10],
+                duration: 250
+            })
+            .add({
+                targets: '#drone-img',
+                translateX: [200, -200],
+                translateY: [-150, 100],
+                rotateZ: [-10, 25],
+                scale: [1.2, 0.8],
+                duration: 250
+            })
+            .add({
+                targets: '#drone-img',
+                translateX: [-200, 0],
+                translateY: [100, 0],
+                rotateZ: [25, 0],
+                scale: [0.8, 1.5],
+                duration: 250
+            });
+
+        // Lógica de Scrollytelling: Sincronizar el scroll con el timeline de Anime.js
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY || document.documentElement.scrollTop;
+            const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+            
+            // Calculamos el porcentaje de scroll (0 a 1)
+            const scrollPercent = scrollTop / maxScroll;
+            
+            // Control de frames absoluto mediante .seek()
+            droneTimeline.seek(droneTimeline.duration * scrollPercent);
+        });
+    </script>
+</body>
+</html>
